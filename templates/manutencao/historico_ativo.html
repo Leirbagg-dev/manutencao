@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h1>Histórico do Ativo – {{ ativo }}</h1>
+
+<a href="{% url 'indicadores_pcm' ativo.id %}">
+    📊 Ver Indicadores PCM
+</a>
+
+<hr>
+
+<table border="1" cellpadding="5">
+>
+    <tr>
+        <th>OS</th>
+        <th>Tipo</th>
+        <th>Status</th>
+        <th>Abertura</th>
+        <th>Fechamento</th>
+        <th>Tempo Parada (h)</th>
+        <th>Custo (R$)</th>
+    </tr>
+
+    {% for os in ordens %}
+    <tr>
+        <td>{{ os.id }}</td>
+        <td>{{ os.get_tipo_display }}</td>
+        <td>{{ os.get_status_display }}</td>
+        <td>{{ os.data_abertura }}</td>
+        <td>{{ os.data_fechamento|default:"-" }}</td>
+        <td>{{ os.tempo_parada_horas|default:"-" }}</td>
+        <td>{{ os.custo_manutencao|default:"-" }}</td>
+    </tr>
+    {% empty %}
+    <tr>
+        <td colspan="7">Nenhuma OS encontrada para este ativo.</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

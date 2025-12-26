@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+.fim-de-semana {
+    background-color: #fff0f0 !important;
+    border-left: 3px solid #dc3545;
+}
+</style>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <h5>📌 Adicionar OS à Programação</h5>
+
+    <form method="POST" action="{% url 'programacao_semanal' %}" class="row g-2">
+      {% csrf_token %}
+      <div class="col-md-3">
+        <input type="number" name="os_id" class="form-control" placeholder="Nº da OS" required>
+      </div>
+      <div class="col-md-3">
+        <input type="date" name="data_programada" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-dark w-50">➕ Programar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<h2>📅 Programação Semanal (Próximas 3 Semanas)</h2>
+
+<div class="mb-2">
+  <a href="{% url 'programacao_semanal' %}?modo=atual"
+     class="btn btn-outline-secondary btn-sm">
+    📌 Semana Atual
+  </a>
+
+  <a href="{% url 'programacao_semanal' %}?modo=proxima"
+     class="btn btn-outline-primary btn-sm">
+    🧭 Próximas 3 Semanas
+  </a>
+</div>
+
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item">
+    <a class="nav-link {% if not equipe_selecionada %}active{% endif %}"
+       href="{% url 'programacao_semanal' %}">
+      TODAS
+    </a>
+  </li>
+
+  {% for equipe in equipes %}
+  <li class="nav-item">
+    <a class="nav-link {% if equipe.id == equipe_selecionada %}active{% endif %}"
+       href="?equipe={{ equipe.id }}">
+      {{ equipe.nome }}
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+
+<div class="row">
+{% for dia in dias %}
+  <div class="col-md-2 p-2 mb-3 border
+    {% if dia.data.weekday == 5 or dia.data.weekday == 6 %}
+        fim-de-semana
+    {% elif dia.carga >= 4 %}
+        bg-danger-subtle
+    {% elif dia.carga == 3 %}
+        bg-warning-subtle
+    {% endif %}
+  ">
+
+    <strong>
+      {{ dia.data|date:"l d/m" }}
+    </strong><br>
+
+    <small class="text-muted">
+      {{ dia.carga }} OS
+    </small>
+
+    <hr>
+
+    {% if dia.ordens %}
+      {% for os in dia.ordens %}
+        <div class="card mb-2 shadow-sm">
+          <div class="card-body p-2">
+
+            <small><strong>#{{ os.id }}</strong></small><br>
+            <small class="fw-bold">{{ os.ativo }}</small>
+
+            <div class="mt-1">
+              <span class="badge bg-secondary">
+                {{ os.get_tipo_display }}
+              </span>
+            </div>
+
+            <div class="mt-2">
+              <small class="text-muted">Descrição:</small><br>
+              <small>{{ os.descricao }}</small>
+            </div>
+
+            <div class="mt-2">
+              <small class="text-muted">Carga:</small><br>
+              <span class="badge bg-info text-dark">
+                {{ os.tempo_parada_horas }} h
+              </span>
+            </div>
+
+            <form method="post"
+                  action="{% url 'reprogramar_os' os.id %}{% if equipe_selecionada %}?equipe={{ equipe_selecionada }}{% endif %}"
+                  class="mt-2">
+              {% csrf_token %}
+
+              <input type="date"
+                     name="data_programada"
+                     value="{{ os.data_programada|date:'Y-m-d' }}"
+                     class="form-control form-control-sm mb-1"
+                     required>
+
+              <button type="submit"
+                      class="btn btn-sm btn-outline-primary w-100">
+                Reprogramar
+              </button>
+            </form>
+
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <small class="text-muted">Sem OS</small>
+    {% endif %}
+
+  </div>
+{% endfor %}
+</div>
+
+{% endblock %}

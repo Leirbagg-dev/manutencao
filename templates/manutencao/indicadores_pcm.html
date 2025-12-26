@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Indicadores PCM</title>
+</head>
+<body>
+
+<h1>Indicadores PCM – {{ ativo }}</h1>
+
+<p>
+    <strong>MTBF:</strong>
+    {% if mtbf %}
+        {{ mtbf|floatformat:2 }} horas
+    {% else %}
+        Sem dados suficientes
+    {% endif %}
+</p>
+
+<p>
+    <strong>MTTR:</strong>
+    {% if mttr %}
+        {{ mttr|floatformat:2 }} horas
+    {% else %}
+        Sem dados suficientes
+    {% endif %}
+</p>
+
+<a href="{% url 'historico_ativo' ativo.id %}">
+    ← Voltar ao Histórico do Ativo
+</a>
+
+</body>
+</html>
+{% endblock %}

@@ -1,0 +1,276 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h1>Inspetec</h1>
+<p>Sistema de Planejamento e Controle da Manutenção</p>
+
+<!-- CARDS -->
+<div class="row mt-4">
+  <div class="col-md-4">
+    <div class="card text-center p-3">
+      <h2>{{ total_os_abertas }}</h2>
+      <p>OS Abertas</p>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card text-center p-3">
+      <h2>{{ total_os_encerradas }}</h2>
+      <p>OS Encerradas (30 dias)</p>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card text-center p-3">
+      <h2>{{ total_preventivas }}</h2>
+      <p>Total Preventivas</p>
+    </div>
+  </div>
+</div>
+
+<hr>
+
+<!-- ABAS -->
+<ul class="nav nav-tabs mt-3" role="tablist">
+  <li class="nav-item">
+    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#geral">📊 Visão Geral</button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#backlog">📌 Backlog</button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#confiabilidade">📈 Confiabilidade</button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#plano">🧊 Plano Oficial</button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#movimentacao">🔄 Movimentação do Plano</button>
+  </li>
+</ul>
+
+<div class="tab-content mt-3">
+
+  <!-- VISÃO GERAL -->
+  <div class="tab-pane fade show active" id="geral">
+    <div class="row">
+      <div class="col-md-6">
+        <h4>Preventiva x Corretiva</h4>
+        <canvas id="graficoTipoOS"></canvas>
+      </div>
+      <div class="col-md-6">
+        <h4>OS Abertas por Equipe</h4>
+        <canvas id="graficoEquipe"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- BACKLOG -->
+  <div class="tab-pane fade" id="backlog">
+    <h4>Backlog por Equipe</h4>
+    <canvas id="graficoBacklogEquipe"></canvas>
+  </div>
+
+  <!-- CONFIABILIDADE -->
+  <div class="tab-pane fade" id="confiabilidade">
+    <h4>MTBF x MTTR (Últimos Meses)</h4>
+    <canvas id="graficoMtbfMttr"></canvas>
+  </div>
+
+  <!-- PLANO OFICIAL -->
+  <div class="tab-pane fade" id="plano">
+    {% if plano_oficial %}
+      <h4>Plano Oficial — Semana de {{ plano_oficial.semana_inicio|date:"d/m/Y" }}</h4>
+
+      <table class="table table-striped">
+  <thead>
+    <tr>
+      <th>OS</th>
+      <th>Ativo</th>
+      <th>Equipe</th>
+      <th>Data</th>
+      <th>Tipo</th>
+      <th>Descrição</th>
+      <th>Procedimento</th>
+      <th>Imprimir</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for os in plano_oficial.dados %}
+    <tr>
+      <td>#{{ os.id }}</td>
+      <td>{{ os.ativo }}</td>
+      <td>{{ os.equipe }}</td>
+      <td>{{ os.data }}</td>
+      <td>{{ os.tipo }}</td>
+      <td>{{ os.descricao }}</td>
+      <td>
+        {% if os.procedimento %}
+          <a href="{{ os.procedimento }}" target="_blank">📎 Anexo</a>
+        {% else %}
+          —
+        {% endif %}
+      </td>
+      <td>
+        <a href="{% url 'imprimir_os_plano' os.id %}" class="btn btn-sm btn-outline-secondary">
+          🖨️ Imprimir
+        </a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+    {% else %}
+      <p>Nenhum plano oficial congelado ainda.</p>
+    {% endif %}
+  </div>
+
+  <!-- MOVIMENTAÇÃO DO PLANO -->
+  <div class="tab-pane fade" id="movimentacao">
+    <h4>Movimentação do Plano</h4>
+
+    <div class="row">
+      <div class="col-md-6">
+        <h5>Alterações por Semana</h5>
+        <canvas id="graficoMovimentacao"></canvas>
+      </div>
+
+      <div class="col-md-6">
+        <h5>OS mais instáveis</h5>
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th>OS</th>
+              <th>Qtd Alterações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in mov_por_os %}
+              <tr>
+                <td>#{{ o.os__id }}</td>
+                <td>{{ o.total }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="2">Nenhuma movimentação registrada</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ============================
+   Dados vindos do Django
+============================ */
+const labelsEquipe = {{ labelsEquipe|safe }};
+const dadosEquipe = {{ dadosEquipe|safe }};
+const labelsBacklog = {{ labelsBacklog|safe }};
+const dadosBacklog = {{ dadosBacklog|safe }};
+
+/* Preventiva x Corretiva */
+new Chart(document.getElementById('graficoTipoOS'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Preventiva', 'Corretiva'],
+    datasets: [{
+      data: [{{ total_preventivas }}, {{ total_corretivas }}],
+      backgroundColor: ['#0d6efd', '#dc3545']
+    }]
+  }
+});
+
+/* OS por Equipe */
+new Chart(document.getElementById('graficoEquipe'), {
+  type: 'bar',
+  data: {
+    labels: labelsEquipe,
+    datasets: [{
+      label: 'OS Abertas',
+      data: dadosEquipe,
+      backgroundColor: '#198754'
+    }]
+  }
+});
+
+/* Backlog com capacidade */
+const capacidadeEquipe = {
+  "MECANICA": 8,
+  "ELETRICA": 10,
+  "EQUIPE OPERACIONAL": 5
+};
+
+const capacidade = labelsBacklog.map(equipe => capacidadeEquipe[equipe] || 0);
+
+new Chart(document.getElementById('graficoBacklogEquipe'), {
+  type: 'bar',
+  data: {
+    labels: labelsBacklog,
+    datasets: [
+      {
+        label: 'Backlog (OS abertas)',
+        data: dadosBacklog,
+        backgroundColor: '#dc3545'
+      },
+      {
+        label: 'Capacidade máxima',
+        data: capacidade,
+        type: 'line',
+        borderColor: '#000',
+        borderWidth: 2,
+        fill: false,
+        tension: 0,
+        pointRadius: 0
+      }
+    ]
+  }
+});
+
+/* MTBF x MTTR */
+const meses = JSON.parse('{{ meses_json|escapejs }}');
+const mtbf = JSON.parse('{{ mtbf_json|escapejs }}');
+const mttr = JSON.parse('{{ mttr_json|escapejs }}');
+
+new Chart(document.getElementById('graficoMtbfMttr'), {
+  type: 'line',
+  data: {
+    labels: meses,
+    datasets: [
+      {
+        label: 'MTBF (h)',
+        data: mtbf,
+        borderColor: '#0d6efd',
+        tension: 0.3
+      },
+      {
+        label: 'MTTR (h)',
+        data: mttr,
+        borderColor: '#dc3545',
+        tension: 0.3
+      }
+    ]
+  }
+});
+
+/* MOVIMENTAÇÃO DO PLANO */
+const movLabels = [{% for s in mov_por_semana %}"Semana {{ s.semana_plano }}",{% endfor %}];
+const movData = [{% for s in mov_por_semana %}{{ s.total }},{% endfor %}];
+
+new Chart(document.getElementById("graficoMovimentacao"), {
+  type: "bar",
+  data: {
+    labels: movLabels,
+    datasets: [{
+      label: "Alterações no Plano",
+      data: movData,
+      backgroundColor: "#fd7e14"
+    }]
+  }
+});
+</script>
+
+{% endblock %}

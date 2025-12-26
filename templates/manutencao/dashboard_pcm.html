@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>📊 Dashboard Gerencial – PCM</h2>
+
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="card text-center">
+      <div class="card-body">
+        <h4>{{ total_os_abertas }}</h4>
+        <p>OS Abertas</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card text-center">
+      <div class="card-body">
+        <h4>{{ total_os_encerradas }}</h4>
+        <p>OS Encerradas (30 dias)</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card text-center">
+      <div class="card-body">
+        <h4>{{ total_preventivas }}</h4>
+        <p>Preventivas</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card text-center">
+      <div class="card-body">
+        <h4>{{ total_corretivas }}</h4>
+        <p>Corretivas</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h4>🔧 OS Abertas por Equipe</h4>
+<table class="table table-bordered">
+  <thead>
+    <tr>
+      <th>Equipe</th>
+      <th>Total OS Abertas</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for item in os_por_equipe %}
+    <tr>
+      <td>{{ item.equipe__nome }}</td>
+      <td>{{ item.total }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

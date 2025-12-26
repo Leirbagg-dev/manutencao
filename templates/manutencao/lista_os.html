@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h1 class="mb-3">Ordens de Serviço</h1>
+
+<a href="{% url 'gerar_preventivas' %}" class="btn btn-primary mb-3">
+    📋 Gerar OS Preventivas
+</a>
+
+<a href="/admin/manutencao/ordemservico/add/" class="btn btn-success mb-3">
+    ➕ Criar OS Manual
+</a>
+
+<div class="mb-3">
+  <button class="btn btn-dark" onclick="mostrarLista()">📋 Lista de OS</button>
+  <button class="btn btn-dark" onclick="mostrarBacklog()">📌 Backlog</button>
+</div>
+
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert alert-success">{{ message }}</div>
+  {% endfor %}
+{% endif %}
+
+<!-- ================= LISTA ================= -->
+<div id="lista-area">
+
+<h4 class="mb-3">📌 Lista geral de OS</h4>
+
+<table class="table table-striped table-bordered">
+<thead class="table-dark">
+<tr>
+  <th>ID</th>
+  <th>Ativo</th>
+  <th>Tipo</th>
+  <th>Descrição</th>
+  <th>Status</th>
+  <th>Data</th>
+  <th>Equipe</th>
+  <th>Ações</th>
+</tr>
+</thead>
+<tbody>
+
+{% for os in ordens %}
+<tr>
+  <td>{{ os.id }}</td>
+  <td>{{ os.ativo }}</td>
+  <td>{{ os.get_tipo_display }}</td>
+  <td>{{ os.descricao|truncatechars:40 }}</td>
+  <td>{{ os.get_status_display }}</td>
+  <td>{{ os.data_programada|date:"d/m/Y"|default:"-" }}</td>
+  <td>{{ os.equipe }}</td>
+  <td>
+    <a class="btn btn-sm btn-success" href="{% url 'executar_os' os.id %}">Executar</a>
+    <a class="btn btn-sm btn-primary" href="{% url 'historico_ativo' os.ativo.id %}">Histórico</a>
+    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalOS{{ os.id }}">Detalhes</button>
+  </td>
+</tr>
+
+<!-- MODAL -->
+<div class="modal fade" id="modalOS{{ os.id }}" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">OS #{{ os.id }} — {{ os.ativo }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <p><strong>Tipo:</strong> {{ os.get_tipo_display }}</p>
+        <p><strong>Status:</strong> {{ os.get_status_display }}</p>
+        <p><strong>Equipe:</strong> {{ os.equipe }}</p>
+        <p><strong>Prioridade:</strong> {{ os.prioridade }}</p>
+        <p><strong>Data Programada:</strong> {{ os.data_programada|date:"d/m/Y"|default:"-" }}</p>
+
+        <hr>
+        <p><strong>Descrição:</strong></p>
+        <p>{{ os.descricao }}</p>
+
+        <hr>
+        <p><strong>Tempo de Parada (h):</strong> {{ os.tempo_parada_horas|default:"-" }}</p>
+        <p><strong>Custo (R$):</strong> {{ os.custo_manutencao|default:"-" }}</p>
+
+        <hr>
+        {% if os.plano_preventivo and os.plano_preventivo.procedimento %}
+          <p><strong>Procedimento:</strong></p>
+          <a href="{{ os.plano_preventivo.procedimento.url }}" target="_blank" class="btn btn-outline-dark">📄 Abrir</a>
+        {% else %}
+          <p class="text-muted">Nenhum procedimento anexado</p>
+        {% endif %}
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% empty %}
+<tr><td colspan="8" class="text-center">Nenhuma OS encontrada</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+<!-- ================= BACKLOG ================= -->
+<div id="backlog-area" style="display:none">
+
+<h4 class="mb-3">📌 Backlog por Equipe</h4>
+
+<ul class="nav nav-tabs">
+  {% for equipe, lista in backlog_por_equipe.items %}
+    <li class="nav-item">
+      <button class="nav-link {% if forloop.first %}active{% endif %}"
+              data-bs-toggle="tab"
+              data-bs-target="#equipe{{ forloop.counter }}">
+        {{ equipe }} ({{ lista|length }})
+      </button>
+    </li>
+  {% endfor %}
+</ul>
+
+<div class="tab-content mt-3">
+  {% for equipe, lista in backlog_por_equipe.items %}
+  <div class="tab-pane fade {% if forloop.first %}show active{% endif %}"
+       id="equipe{{ forloop.counter }}">
+
+    <table class="table table-striped table-bordered">
+      <thead class="table-dark">
+        <tr>
+          <th>ID</th>
+          <th>Ativo</th>
+          <th>Tipo</th>
+          <th>Descrição</th>
+          <th>Status</th>
+          <th>Data</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+
+      {% for os in lista %}
+        <tr>
+          <td>{{ os.id }}</td>
+          <td>{{ os.ativo }}</td>
+          <td>{{ os.get_tipo_display }}</td>
+          <td>{{ os.descricao|truncatechars:40 }}</td>
+          <td>{{ os.get_status_display }}</td>
+          <td>{{ os.data_programada|date:"d/m/Y"|default:"-" }}</td>
+          <td>
+            <a class="btn btn-sm btn-success" href="{% url 'executar_os' os.id %}">Executar</a>
+            <a class="btn btn-sm btn-primary" href="{% url 'historico_ativo' os.ativo.id %}">Histórico</a>
+            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalOS{{ os.id }}">Detalhes</button>
+          </td>
+        </tr>
+      {% endfor %}
+
+      </tbody>
+    </table>
+
+  </div>
+  {% endfor %}
+</div>
+
+</div>
+
+<script>
+function mostrarLista(){
+  document.getElementById("lista-area").style.display="block";
+  document.getElementById("backlog-area").style.display="none";
+}
+function mostrarBacklog(){
+  document.getElementById("lista-area").style.display="none";
+  document.getElementById("backlog-area").style.display="block";
+}
+</script>
+
+{% endblock %}
